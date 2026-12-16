@@ -323,7 +323,7 @@
       <div class="row">
         <button id="mic" class="pri">마이크 켜기</button>
         <button id="mon" class="on">인이어 ON</button>
-        <button id="nsBtn" class="on">잡음 제거: 켜짐</button>
+        <button id="nsBtn">잡음 제거: 꺼짐</button><button id="clrBtn" class="on">목소리 또렷하게: 켜짐</button>
         <button id="dryBtn">에코만 듣기: 꺼짐</button>
       </div>
       <select id="micDev" style="width:100%;margin-top:10px"><option value="">마이크: 마이크를 켜면 목록이 나와요</option></select>
@@ -521,12 +521,22 @@ function initCtx(){
   dry=ctx.createGain(); wet=ctx.createGain(); wet.gain.value=$('vEcho').value/20;
   conv=ctx.createConvolver(); conv.buffer=impulse(3.5,1.7);
   dl=ctx.createDelay(1); dl.delayTime.value=.16; fb=ctx.createGain(); rep=ctx.createGain(); applyRep();
-  micGain.connect(dry); micGain.connect(conv); micGain.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(rep); rep.connect(conv); rep.connect(wet); const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=380; conv.connect(hp); hp.connect(wet);
+  vHp=ctx.createBiquadFilter(); vHp.type='highpass'; vHp.frequency.value=90;
+  vMud=ctx.createBiquadFilter(); vMud.type='peaking'; vMud.frequency.value=320; vMud.Q.value=1; 
+  vPres=ctx.createBiquadFilter(); vPres.type='peaking'; vPres.frequency.value=3200; vPres.Q.value=0.9;
+  vAir=ctx.createBiquadFilter(); vAir.type='highshelf'; vAir.frequency.value=7500;
+  vComp=ctx.createDynamicsCompressor(); vComp.attack.value=0.005; vComp.release.value=0.15; vComp.knee.value=12;
+  vOut=ctx.createGain(); micGain.connect(vHp); vHp.connect(vMud); vMud.connect(vPres); vPres.connect(vAir); vAir.connect(vComp); vComp.connect(vOut); applyClear();
+  vOut.connect(dry); vOut.connect(conv); vOut.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(rep); rep.connect(conv); rep.connect(wet); const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=380; conv.connect(hp); hp.connect(wet);
   const comp=ctx.createDynamicsCompressor(); comp.threshold.value=-6; comp.ratio.value=3;
   dryMon=ctx.createGain(); dryMon.gain.value=dryOn?1:0; dry.connect(dryMon); dryMon.connect(monGain); wet.connect(monGain); monGain.connect(comp); comp.connect(ctx.destination);
   dry.connect(recDest); wet.connect(recDest);
   analyser=ctx.createAnalyser(); analyser.fftSize=2048;
 }
+var vHp,vMud,vPres,vAir,vComp,vOut, clearOn=true;
+function applyClear(){ if(!vMud) return; const t=ctx.currentTime;
+  vMud.gain.setTargetAtTime(clearOn?-5:0,t,.02); vPres.gain.setTargetAtTime(clearOn?6:0,t,.02); vAir.gain.setTargetAtTime(clearOn?4:0,t,.02);
+  vComp.threshold.value=clearOn?-24:0; vComp.ratio.value=clearOn?3:1; vHp.frequency.value=clearOn?90:10; vOut.gain.value=clearOn?0.75:1; }
 function impulse(sec,decay){
   const n=ctx.sampleRate*sec, b=ctx.createBuffer(2,n,ctx.sampleRate);
   for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}
@@ -907,8 +917,9 @@ function showLat(){
   if(ms>110&&!warned){ warned=true; say('지연이 커요('+ms+'ms). 블루투스 이어폰은 목소리가 늦게 들려요.\n유선 이어폰으로 바꾸면 훨씬 빨라져요.'); }
 }
 setInterval(showLat,2000);
-let monOn=true, dryOn=true, noiseOn=true, gate, gOpen=true, lastLoud=0, floorN=0, micStart=0;
+let monOn=true, dryOn=true, noiseOn=false, gate, gOpen=true, lastLoud=0, floorN=0, micStart=0;
 function applyMon(){ if(!monGain) return; monGain.gain.value=monOn?$('vMon').value/100:0; $('mon').classList.toggle('on',monOn); $('mon').textContent=monOn?'인이어 ON':'인이어 OFF'; }
+$('clrBtn').onclick=()=>{ initCtx(); clearOn=!clearOn; applyClear(); $('clrBtn').classList.toggle('on',clearOn); $('clrBtn').textContent='목소리 또렷하게: '+(clearOn?'켜짐':'꺼짐'); };
 $('nsBtn').onclick=()=>{ noiseOn=!noiseOn; $('nsBtn').classList.toggle('on',noiseOn); $('nsBtn').textContent=noiseOn?'잡음 제거: 켜짐':'잡음 제거: 꺼짐';
   if(stream){ const t=stream.getAudioTracks()[0]; if(t&&t.applyConstraints) t.applyConstraints({noiseSuppression:noiseOn,echoCancellation:false,autoGainControl:false}).catch(()=>{}); } if(!noiseOn&&gate) gate.gain.value=1; };
 $('dryBtn').onclick=async()=>{ initCtx(); await ctx.resume(); dryOn=!dryOn; dryMon.gain.value=dryOn?1:0; $('dryBtn').classList.toggle('on',!dryOn); $('dryBtn').textContent=dryOn?'에코만 듣기: 꺼짐':'에코만 듣기: 켜짐'; };
