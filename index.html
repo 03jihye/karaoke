@@ -303,7 +303,7 @@
     <div class="mx"><span class="mxl">인이어 볼륨</span><button class="mxb" data-t="vMon" data-d="-10">-</button><input id="vMon" type="range" min="0" max="200" value="100"><button class="mxb" data-t="vMon" data-d="10">+</button><b class="mxv" id="vMonV"></b></div>
     <div class="mx"><span class="mxl">에코(울림)</span><button class="mxb" data-t="vEcho" data-d="-10">-</button><input id="vEcho" type="range" min="0" max="100" value="60"><button class="mxb" data-t="vEcho" data-d="10">+</button><b class="mxv" id="vEchoV"></b></div>
     <div class="mx"><span class="mxl">메아리</span><button class="mxb" data-t="vRep" data-d="-10">-</button><input id="vRep" type="range" min="0" max="100" value="0"><button class="mxb" data-t="vRep" data-d="10">+</button><b class="mxv" id="vRepV"></b></div>
-    <div class="mx"><span class="mxl">잡음 컷 세기</span><button class="mxb" data-t="vGate" data-d="-10">-</button><input id="vGate" type="range" min="0" max="100" value="20"><button class="mxb" data-t="vGate" data-d="10">+</button><b class="mxv" id="vGateV"></b></div>
+    <div class="mx"><span class="mxl">잡음 컷 세기</span><button class="mxb" data-t="vGate" data-d="-10">-</button><input id="vGate" type="range" min="0" max="100" value="35"><button class="mxb" data-t="vGate" data-d="10">+</button><b class="mxv" id="vGateV"></b></div>
     <div class="row" style="margin-top:6px"><button id="mxReset">조절 초기화</button></div>
   </div>
   <div class="card" id="ctrl">
@@ -323,7 +323,7 @@
       <div class="row">
         <button id="mic" class="pri">마이크 켜기</button>
         <button id="mon" class="on">인이어 ON</button>
-        <button id="nsBtn">잡음 제거: 꺼짐</button><button id="clrBtn" class="on">목소리 또렷하게: 켜짐</button>
+        <button id="nsBtn" class="on">잡음 제거: 켜짐</button><button id="clrBtn" class="on">목소리 또렷하게: 켜짐</button>
         <button id="dryBtn">에코만 듣기: 꺼짐</button>
       </div>
       <select id="micDev" style="width:100%;margin-top:10px"><option value="">마이크: 마이크를 켜면 목록이 나와요</option></select>
@@ -535,8 +535,8 @@ function initCtx(){
 }
 var vHp,vMud,vPres,vAir,vComp,vOut, clearOn=true;
 function applyClear(){ if(!vMud) return; const t=ctx.currentTime;
-  vMud.gain.setTargetAtTime(clearOn?-5:0,t,.02); vPres.gain.setTargetAtTime(clearOn?6:0,t,.02); vAir.gain.setTargetAtTime(clearOn?4:0,t,.02);
-  vComp.threshold.value=clearOn?-24:0; vComp.ratio.value=clearOn?3:1; vHp.frequency.value=clearOn?90:10; vOut.gain.value=clearOn?0.75:1; }
+  vMud.gain.setTargetAtTime(clearOn?-5:0,t,.02); vPres.gain.setTargetAtTime(clearOn?4:0,t,.02); vAir.gain.setTargetAtTime(0,t,.02);
+  vComp.threshold.value=clearOn?-14:0; vComp.ratio.value=clearOn?2:1; vHp.frequency.value=clearOn?110:80; vOut.gain.value=clearOn?0.8:1; }
 function impulse(sec,decay){
   const n=ctx.sampleRate*sec, b=ctx.createBuffer(2,n,ctx.sampleRate);
   for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}
@@ -669,7 +669,7 @@ function mxShow(id){ const el=$(id); $(id+'V').textContent=el.value; }
 MX.forEach(id=>{ mxShow(id); $(id).addEventListener('input',()=>mxShow(id)); });
 document.querySelectorAll('.mxb').forEach(b=>b.onclick=()=>{ const el=$(b.dataset.t); el.value=Math.max(+el.min,Math.min(+el.max,+el.value+ +b.dataset.d)); el.dispatchEvent(new Event('input')); });
 document.querySelectorAll('.pre').forEach(b=>b.onclick=()=>{ initCtx(); $('vEcho').value=b.dataset.e; $('vRep').value=b.dataset.r; $('vEcho').dispatchEvent(new Event('input')); $('vRep').dispatchEvent(new Event('input')); document.querySelectorAll('.pre').forEach(x=>x.classList.toggle('on',x===b)); });
-$('mxReset').onclick=()=>{ const d={vMusic:70,vMic:90,vMon:100,vEcho:60,vRep:0,vGate:20}; for(const k in d){ $(k).value=d[k]; $(k).dispatchEvent(new Event('input')); } };
+$('mxReset').onclick=()=>{ const d={vMusic:70,vMic:90,vMon:100,vEcho:60,vRep:0,vGate:35}; for(const k in d){ $(k).value=d[k]; $(k).dispatchEvent(new Event('input')); } };
 
 
 /* ---------- AI 심사 ---------- */
@@ -876,7 +876,7 @@ renderRecList();
 
 /* ---------- 설정 초기화 ---------- */
 $('reset').onclick=()=>{
-  const d={vMusic:70,vRate:100,vMic:90,vEcho:60,vMon:100,vRep:0,vGate:20}; setOff(0); monOn=true;
+  const d={vMusic:70,vRate:100,vMic:90,vEcho:60,vMon:100,vRep:0,vGate:35}; setOff(0); monOn=true;
   for(const k in d){ $(k).value=d[k]; $(k).dispatchEvent(new Event('input')); }
   initCtx(); applyMon();
   say('설정을 처음 상태로 되돌렸어요 ');
@@ -917,7 +917,7 @@ function showLat(){
   if(ms>110&&!warned){ warned=true; say('지연이 커요('+ms+'ms). 블루투스 이어폰은 목소리가 늦게 들려요.\n유선 이어폰으로 바꾸면 훨씬 빨라져요.'); }
 }
 setInterval(showLat,2000);
-let monOn=true, dryOn=true, noiseOn=false, gate, gOpen=true, lastLoud=0, floorN=0, micStart=0;
+let monOn=true, dryOn=true, noiseOn=true, gate, gOpen=true, lastLoud=0, floorN=0, micStart=0;
 function applyMon(){ if(!monGain) return; monGain.gain.value=monOn?$('vMon').value/100:0; $('mon').classList.toggle('on',monOn); $('mon').textContent=monOn?'인이어 ON':'인이어 OFF'; }
 $('clrBtn').onclick=()=>{ initCtx(); clearOn=!clearOn; applyClear(); $('clrBtn').classList.toggle('on',clearOn); $('clrBtn').textContent='목소리 또렷하게: '+(clearOn?'켜짐':'꺼짐'); };
 $('nsBtn').onclick=()=>{ noiseOn=!noiseOn; $('nsBtn').classList.toggle('on',noiseOn); $('nsBtn').textContent=noiseOn?'잡음 제거: 켜짐':'잡음 제거: 꺼짐';
