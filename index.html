@@ -259,10 +259,53 @@
   #hl{position:fixed;left:50%;top:150px;transform:translateX(-50%);opacity:0;z-index:70;pointer-events:none;font-weight:900;font-size:clamp(2rem,6vw,4rem);color:#fff;white-space:nowrap;text-shadow:0 0 10px #ff2fa0,0 0 28px #ff2fa0,0 0 60px #8a2bff}
   #hl.show{animation:hlpop 2.2s ease-out forwards}
   @keyframes hlpop{0%{opacity:0;transform:translateX(-50%) scale(.5)}12%{opacity:1;transform:translateX(-50%) scale(1.18)}24%{transform:translateX(-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translateX(-50%) scale(1.06)}}
+
+  /* ===== 폰 전용 화면: 아래 탭 4개 ===== */
+  #tabbar{display:none}
+  @media(max-width:800px){
+    html{font-size:16px}
+    body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+    header{padding:10px 12px!important;gap:8px}
+    header h1{font-size:1.35rem!important;width:100%;margin:0}
+    header select,header button{height:36px!important;font-size:.85rem!important;padding:0 10px!important}
+    main.app,body.fx-ball main.app{display:flex!important;flex-direction:column;gap:10px!important;padding:0 10px 10px!important;margin-top:0!important}
+    body.fx-ball main.app{margin-top:54px!important}
+    #judgeCard .row{flex-wrap:nowrap!important;gap:8px!important}
+    #judgeCard button{height:38px!important;padding:0 8px!important;font-size:.8rem!important;flex:none}
+    #judgeCard .row>*{min-width:0!important}
+    #judgeCard,.card{box-sizing:border-box;max-width:100%;overflow:hidden}
+    #liveTag{white-space:nowrap}
+    .left,.right{display:contents!important}
+    #ytcard{order:1!important}#stage{order:2!important}#judgeCard{order:3!important;position:static!important}
+    main.app{align-items:stretch!important}
+    main.app>*,.left>*,.right>*{width:100%;max-width:100%}
+    main.app [data-pane]{order:5!important}
+    body main.app #searchcard,body main.app #ctrl{order:4!important}
+    body main.app #chartcard{order:6!important}
+    body main.app .card[data-pane="sound"]:has(#mic){order:4!important}
+    body main.app .card[data-pane]{width:100%;margin:0}
+    body[data-tab="song"] main.app [data-pane]:not([data-pane="song"]),body[data-tab="sound"] main.app [data-pane]:not([data-pane="sound"]),body[data-tab="rec"] main.app [data-pane]:not([data-pane="rec"]){display:none!important}
+    .stage{min-height:150px!important;padding:12px 8px!important}
+    .card{padding:12px!important;border-radius:16px!important}
+    #judgeCard{padding:10px 12px!important}
+    #liveScore{font-size:2.4rem!important;min-width:60px!important}
+    #liveTag{font-size:1.05rem!important}
+    #mixer .mx{grid-template-columns:40px minmax(0,1fr) 40px 36px!important;gap:6px!important;margin:10px 0!important}
+    #mixer .mx .mxl{grid-column:1/-1}
+    #mixer .mx input[type=range]{width:100%;min-width:0}
+    #mixer .mxb{width:40px;height:40px}
+    #results .rrow img{width:72px!important;height:40px!important}
+    #songs{grid-template-columns:1fr 1fr!important}
+    input#q,input#yurl{width:100%;min-width:0;flex:1 1 100%}
+    #hl{top:110px;font-size:2rem}
+    #tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:#10062a;border-top:1px solid #ffffff33;padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:6px}
+    #tabbar button{flex:1;height:48px;padding:0!important}
+    #tabbar button.sel{background:linear-gradient(90deg,#ff2fa0,#8a2bff);border-color:transparent}
+  }
 </style>
 </head>
 <body>
-<canvas id="fx" style="position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none"></canvas><div class="bg"><i></i><i></i><i></i></div><div class="beams"></div><div id="hl"></div><div class="stars"></div>
+<canvas id="fx" style="position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none"></canvas><div class="bg"><i></i><i></i><i></i></div><div class="beams"></div><div id="hl"></div><nav id="tabbar"><button data-tab="song" class="sel">노래 찾기</button><button data-tab="sound">마이크·소리</button><button data-tab="rec">기록·녹음</button></nav><div class="stars"></div>
 <header>
   <h1>우리집 노래방 </h1><span class="sp"></span>
   <button id="online" title="지금 이 노래방에 들어와 있는 사람" style="height:44px;padding:0 14px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff44;font-weight:700">접속 1명 (나)</button><select id="fxSel" title="배경 이펙트" style="background:#ffffff14;color:#fff;border:1px solid #ffffff38;border-radius:12px;padding:9px 12px;font-family:inherit;font-size:15px">
@@ -873,6 +916,7 @@ function renderRecList(){
 }
 renderRecList();
 
+
 /* ---------- 설정 초기화 ---------- */
 $('reset').onclick=()=>{
   const d={vMusic:70,vRate:100,vMic:90,vEcho:60,vMon:100,vRep:0,vGate:35}; setOff(0); monOn=true;
@@ -888,7 +932,7 @@ async function openMic(deviceId){
   if(deviceId) audio.deviceId={exact:deviceId};
   try{ stream=await navigator.mediaDevices.getUserMedia({audio}); }
   catch(err){ say('마이크를 사용할 수 없어요: '+err.message+'\n(브라우저 주소창의 마이크 권한을 허용해 주세요)'); return false; }
-  monOn=true; applyMon(); floorN=0; micStart=performance.now(); gate.gain.value=1; micSrc=ctx.createMediaStreamSource(stream); micSrc.connect(gate); micSrc.connect(analyser);
+  monOn=!isPhone; applyMon(); floorN=0; if(isPhone) say('폰 스피커로 인이어를 켜면 삑 소리가 나요.\n이어폰을 꽂았을 때만 인이어를 켜 주세요.'); micStart=performance.now(); gate.gain.value=1; micSrc=ctx.createMediaStreamSource(stream); micSrc.connect(gate); micSrc.connect(analyser);
   $('mic').textContent='마이크 끄기'; $('mic').classList.remove('pri');
   await listMics(); return true;
 }
@@ -969,7 +1013,9 @@ $('rec').onclick=async()=>{
   initCtx(); await ctx.resume();
   if(mr&&mr.state==='recording'){ mr.stop(); return; }
   let dest=recDest;
-  if(mode==='yt'){
+  const canTab=!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)&&!isPhone;
+  if(mode==='yt'&&!canTab) say('폰에서는 마이크로 들리는 소리를 녹음해요.\n반주는 이어폰 말고 스피커로 틀어야 같이 담겨요.');
+  if(mode==='yt'&&canTab){
     // 유튜브 소리는 브라우저가 직접 못 잡아서, 이 탭의 소리를 공유받아 녹음해요
     try{
       capStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},preferCurrentTab:true,selfBrowserSurface:'include',systemAudio:'include'});
@@ -1172,6 +1218,18 @@ function fxLoop(){
 }
 requestAnimationFrame(fxLoop);
 setFx((()=>{try{return localStorage.getItem('fx')||'neon'}catch(e){return 'neon'}})());
+/* ---------- 폰 화면 ---------- */
+const isPhone=matchMedia('(pointer:coarse)').matches&&innerWidth<=900;
+const tag=(sel,t)=>{ const e=document.querySelector(sel); if(e) e.setAttribute('data-pane',t); };
+['#searchcard','#qcard','#chartcard'].forEach(x=>tag(x,'song'));
+['#ctrl','#sfxCard','#mixer'].forEach(x=>tag(x,'sound'));
+{ const m=$('mic').closest('.card'); if(m) m.setAttribute('data-pane','sound'); }
+['#recCard','#recordCard','#lyrD'].forEach(x=>tag(x,'rec'));
+function setTab(t){ document.body.dataset.tab=t; document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('sel',b.dataset.tab===t)); }
+document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>{ setTab(b.dataset.tab); window.scrollTo({top:0,behavior:'smooth'}); });
+setTab('song');
+if(isPhone){ monOn=false; $('mon').classList.remove('on'); $('mon').textContent='인이어 OFF'; }
+
 </script>
 <script type="module">
 /* ---------- 접속자 표시 (서버 없이 사람끼리 직접 연결, WebRTC) ---------- */
@@ -1180,7 +1238,7 @@ function myName(){ try{ return (document.getElementById('pname').value||'').trim
 function upd(){ const n=names.size+1; btn.textContent='접속 '+n+'명'+(n>1?' · '+[...names.values()].slice(0,3).join(', ')+(names.size>3?' 외':''):' (나)'); }
 try{
   const {joinRoom}=await import('https://esm.run/trystero@0.21/torrent');
-  room=joinRoom({appId:'jihye-home-karaoke-v1'},'main');
+  room=joinRoom({appId:'uri-karaoke-room-v2'},'main');
   const [sendName,getName]=room.makeAction('name');
   room.onPeerJoin(id=>{ sendName(myName(),id); names.set(id,'손님'); upd(); });
   room.onPeerLeave(id=>{ const n=names.get(id); names.delete(id); upd(); if(n&&window.say) say((n)+' 님이 나갔어요'); });
