@@ -525,10 +525,9 @@ function initCtx(){
   vMud=ctx.createBiquadFilter(); vMud.type='peaking'; vMud.frequency.value=320; vMud.Q.value=1; 
   vPres=ctx.createBiquadFilter(); vPres.type='peaking'; vPres.frequency.value=3200; vPres.Q.value=0.9;
   vAir=ctx.createBiquadFilter(); vAir.type='highshelf'; vAir.frequency.value=7500;
-  vComp=ctx.createDynamicsCompressor(); vComp.attack.value=0.005; vComp.release.value=0.15; vComp.knee.value=12;
-  vOut=ctx.createGain(); micGain.connect(vHp); vHp.connect(vMud); vMud.connect(vPres); vPres.connect(vAir); vAir.connect(vComp); vComp.connect(vOut); applyClear();
+  vOut=ctx.createGain(); micGain.connect(vHp); vHp.connect(vMud); vMud.connect(vPres); vPres.connect(vAir); vAir.connect(vOut); applyClear();
   vOut.connect(dry); vOut.connect(conv); vOut.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(rep); rep.connect(conv); rep.connect(wet); const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=380; conv.connect(hp); hp.connect(wet);
-  const comp=ctx.createDynamicsCompressor(); comp.threshold.value=-6; comp.ratio.value=3;
+  const comp=ctx.createWaveShaper(); { const c=new Float32Array(2048); for(let i=0;i<2048;i++){ const x=i/1023.5-1, a=Math.abs(x); c[i]=a<0.7?x:Math.sign(x)*(0.7+0.3*Math.tanh((a-0.7)/0.3)); } comp.curve=c; } /* 지연 없는 클리핑 방지 */
   dryMon=ctx.createGain(); dryMon.gain.value=dryOn?1:0; dry.connect(dryMon); dryMon.connect(monGain); wet.connect(monGain); monGain.connect(comp); comp.connect(ctx.destination);
   dry.connect(recDest); wet.connect(recDest);
   analyser=ctx.createAnalyser(); analyser.fftSize=2048;
@@ -536,7 +535,7 @@ function initCtx(){
 var vHp,vMud,vPres,vAir,vComp,vOut, clearOn=true;
 function applyClear(){ if(!vMud) return; const t=ctx.currentTime;
   vMud.gain.setTargetAtTime(clearOn?-5:0,t,.02); vPres.gain.setTargetAtTime(clearOn?4:0,t,.02); vAir.gain.setTargetAtTime(0,t,.02);
-  vComp.threshold.value=clearOn?-14:0; vComp.ratio.value=clearOn?2:1; vHp.frequency.value=clearOn?110:80; vOut.gain.value=clearOn?0.8:1; }
+  vHp.frequency.value=clearOn?110:80; vOut.gain.value=clearOn?1.1:1; }
 function impulse(sec,decay){
   const n=ctx.sampleRate*sec, b=ctx.createBuffer(2,n,ctx.sampleRate);
   for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay)}
